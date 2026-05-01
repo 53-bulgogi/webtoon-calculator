@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>웹툰 수익 계산기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f5f7;
+  --surface:#ffffff;
+  --surface2:#f9f9fb;
+  --border:#e2e2e7;
+  --border2:#ebebf0;
+  --t1:#1d1d1f;
+  --t2:#6e6e73;
+  --t3:#b0b0b8;
+  --accent:#0071e3;
+  --accent-bg:#e8f1fc;
+  --green:#28a745;
+  --green-bg:#eaf7ed;
+  --orange:#e8700a;
+  --orange-bg:#fef3e8;
+  --red:#d93025;
+  --r:16px;
+  --rs:10px;
+  --shadow:0 1px 4px rgba(0,0,0,.06),0 4px 16px rgba(0,0,0,.06);
+  --font:'Noto Sans KR',-apple-system,BlinkMacSystemFont,sans-serif;
+}
+html{font-size:15px}
+body{font-family:var(--font);background:var(--bg);color:var(--t1);min-height:100vh;-webkit-font-smoothing:antialiased}
+
+header{
+  background:rgba(255,255,255,.88);
+  backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+  border-bottom:1px solid var(--border);
+  padding:14px 32px;
+  position:sticky;top:0;z-index:200;
+  display:flex;align-items:center;gap:12px;
+}
+.h-icon{width:34px;height:34px;background:var(--accent);border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.h-icon svg{width:18px;height:18px;fill:#fff}
+.h-text h1{font-size:16px;font-weight:700;letter-spacing:-.02em}
+.h-text p{font-size:11.5px;color:var(--t2);margin-top:1px}
+
+main{max-width:1100px;margin:0 auto;padding:28px 24px 80px}
+
+.card{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);border:1px solid var(--border2);padding:24px;margin-bottom:20px}
+.card-title{font-size:12px;font-weight:700;color:var(--t2);letter-spacing:.06em;text-transform:uppercase;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid var(--border2)}
+
+.common-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
+
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:12px;font-weight:500;color:var(--t2)}
+.field input,.field select{
+  border:1.5px solid var(--border);border-radius:var(--rs);
+  padding:9px 12px;font-size:14px;font-family:var(--font);
+  color:var(--t1);background:var(--surface2);
+  transition:border-color .15s,box-shadow .15s;outline:none;
+}
+.field input:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,113,227,.12)}
+.field .hint{font-size:11px;color:var(--t3)}
+
+/* 안 가로 배치 */
+.plans-scroll{overflow-x:auto;padding-bottom:6px;margin:0 -4px}
+.plans-row{display:flex;gap:14px;min-width:max-content;padding:4px 4px 2px}
+
+.plan-card{
+  width:240px;flex-shrink:0;
+  background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);
+  border:1.5px solid var(--border2);padding:18px;position:relative;
+  transition:box-shadow .2s;
+}
+.plan-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.plan-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.plan-del{background:none;border:none;cursor:pointer;color:var(--t3);font-size:16px;line-height:1;padding:2px 5px;border-radius:5px;transition:color .15s,background .15s}
+.plan-del:hover{color:var(--red);background:#fdecea}
+.plan-fields{display:flex;flex-direction:column;gap:10px}
+.plan-fields .field label{font-size:11.5px}
+.plan-fields .field input,.plan-fields .field select{font-size:13px;padding:7px 10px}
+
+.toggle-group{display:flex;gap:6px}
+.toggle-btn{
+  flex:1;padding:6px 4px;border-radius:8px;
+  border:1.5px solid var(--border);background:var(--surface2);
+  font-size:11px;font-family:var(--font);font-weight:500;
+  color:var(--t2);cursor:pointer;text-align:center;
+  transition:all .15s;line-height:1.4;
+}
+.toggle-btn .sub{display:block;font-size:9px;font-weight:400;opacity:.7;margin-top:2px}
+
+.plan-add{
+  width:240px;flex-shrink:0;min-height:100px;
+  border:2px dashed var(--border);border-radius:var(--r);
+  background:none;cursor:pointer;color:var(--t3);
+  font-size:13px;font-family:var(--font);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  transition:border-color .15s,color .15s;
+}
+.plan-add:hover{border-color:var(--accent);color:var(--accent)}
+
+.slider-row{display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.slider-row input[type=range]{flex:1;min-width:160px;accent-color:var(--accent)}
+.slider-val{font-size:16px;font-weight:700;color:var(--accent);min-width:80px;white-space:nowrap}
+.reader-input-wrap{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.reader-input-wrap label{font-size:11.5px;color:var(--t2);white-space:nowrap}
+.reader-direct{
+  width:110px;border:1.5px solid var(--border);border-radius:var(--rs);
+  padding:7px 10px;font-size:14px;font-family:var(--font);font-weight:600;
+  color:var(--accent);background:var(--accent-bg);outline:none;
+  transition:border-color .15s,box-shadow .15s;text-align:right;
+}
+.reader-direct:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,113,227,.12)}
+
+.result-table-wrap{overflow-x:auto}
+.result-table{width:100%;border-collapse:collapse;font-size:13px}
+.result-table th{
+  padding:8px 14px;text-align:left;
+  background:var(--surface2);color:var(--t2);
+  font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;
+  border-bottom:1px solid var(--border2);white-space:nowrap;
+}
+.result-table td{padding:11px 14px;border-bottom:1px solid var(--border2);vertical-align:middle}
+.result-table tr:last-child td{border-bottom:none}
+.result-table tr:hover td{background:var(--surface2)}
+.plan-badge{display:inline-flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap}
+.dot-s{width:8px;height:8px;border-radius:50%;flex-shrink:0;display:inline-block}
+.num{font-variant-numeric:tabular-nums;font-weight:600}
+.status-badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;white-space:nowrap}
+
+.be-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.be-card{border-radius:var(--rs);padding:14px 16px;border:1.5px solid}
+.be-val{font-size:22px;font-weight:800;letter-spacing:-.02em;margin:4px 0}
+.be-sub{font-size:11px;opacity:.7;margin-top:3px}
+
+.chart-wrap{position:relative;height:380px}
+
+.period-header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.period-field{display:flex;align-items:center;gap:8px}
+.period-field label{font-size:12px;font-weight:500;color:var(--t2);white-space:nowrap}
+.period-field input{width:80px;border:1.5px solid var(--border);border-radius:var(--rs);padding:7px 10px;font-size:14px;font-family:var(--font);color:var(--t1);background:var(--surface2);outline:none;transition:border-color .15s}
+.period-field input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,113,227,.12)}
+
+/* ── 접이식 설명 토글 ── */
+.info-toggle{
+  display:inline-flex;align-items:center;gap:6px;
+  background:none;border:1.5px solid var(--border);border-radius:var(--rs);
+  padding:7px 14px;font-size:12px;font-weight:600;color:var(--t2);
+  font-family:var(--font);cursor:pointer;transition:all .15s;
+}
+.info-toggle:hover{border-color:var(--accent);color:var(--accent)}
+
+.info-box{background:var(--accent-bg);border:1px solid #c5dcf5;border-radius:var(--rs);padding:12px 16px;font-size:12px;color:#1a4a7a;line-height:1.75}
+.info-box strong{font-weight:700}
+
+/* ── 비교 요약 배너 ── */
+.summary-banner{
+  border-radius:var(--rs);padding:14px 18px;margin-bottom:18px;
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  border:1.5px solid;
+}
+.summary-banner .sb-icon{font-size:20px;flex-shrink:0}
+.summary-banner .sb-text{flex:1;min-width:0}
+.summary-banner .sb-title{font-size:12px;font-weight:600;opacity:.75;margin-bottom:2px}
+.summary-banner .sb-main{font-size:15px;font-weight:700;line-height:1.4}
+.summary-banner .sb-tie{font-size:13px;font-weight:600}
+
+/* ── 하이라이트 행 ── */
+.result-table tr.best-row td{background:var(--hl-bg,#f0f7ff)!important}
+.result-table tr.best-row td:first-child{border-left:3px solid var(--hl-c,#0071e3)}
+.best-crown{font-size:12px;margin-left:5px;vertical-align:middle}
+
+/* ── 공유 버튼 ── */
+.share-bar{display:flex;gap:10px;flex-wrap:wrap;padding:4px 0 0}
+.share-btn{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:9px 18px;border-radius:var(--rs);font-size:13px;font-weight:600;
+  font-family:var(--font);cursor:pointer;border:1.5px solid;
+  transition:all .15s;white-space:nowrap;
+}
+.share-btn.url{background:var(--accent-bg);border-color:#c5dcf5;color:var(--accent)}
+.share-btn.url:hover{background:#d8ebfc;border-color:var(--accent)}
+.share-btn.png{background:var(--green-bg);border-color:#b8e8c4;color:var(--green)}
+.share-btn.png:hover{background:#d0f0d9;border-color:var(--green)}
+.share-btn svg{width:15px;height:15px;fill:currentColor;flex-shrink:0}
+.copy-toast{
+  position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(12px);
+  background:#1d1d1f;color:#fff;font-size:13px;font-weight:500;
+  padding:10px 20px;border-radius:40px;
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:999;
+  font-family:var(--font);
+}
+.copy-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+footer{text-align:center;font-size:11.5px;color:var(--t3);padding:0 0 40px}
+
+@media(max-width:600px){
+  main{padding:18px 12px 60px}
+  header{padding:12px 16px}
+  .plan-card,.plan-add{width:210px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="h-icon">
+    <svg viewBox="0 0 24 24"><path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg>
+  </div>
+  <div class="h-text">
+    <h1>웹툰 수익 계산기</h1>
+    <p>MG · RS 계약 조건별 비교 시뮬레이터</p>
+  </div>
+</header>
+
+<main>
+
+  <!-- 공통 설정 -->
+  <div class="card">
+    <div class="card-title">공통 설정</div>
+    <div class="common-grid">
+      <div class="field">
+        <label>회당 금액 (독자 결제액)</label>
+        <select id="pricePerEp">
+          <option value="100">100원</option>
+          <option value="200">200원</option>
+          <option value="300" selected>300원</option>
+          <option value="400">400원</option>
+          <option value="500">500원</option>
+          <option value="600">600원</option>
+          <option value="700">700원</option>
+          <option value="800">800원</option>
+          <option value="900">900원</option>
+          <option value="1000">1,000원</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>플랫폼 수수료 (%)</label>
+        <input type="number" id="platformFee" value="50" min="0" max="99" step="1"/>
+        <span class="hint">플랫폼이 총매출에서 가져가는 비율</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 계약 조건 비교 (가로 배치) -->
+  <div class="card">
+    <div class="card-title">계약 조건 비교</div>
+    <div class="plans-scroll">
+      <div class="plans-row" id="plansRow"></div>
+    </div>
+    <!-- 접이식 설명 -->
+    <div style="margin-top:16px">
+      <button class="info-toggle" id="infoToggle" onclick="toggleInfo()">
+        <span>MG · RS · 차감 방식이란?</span>
+        <svg id="infoChevron" viewBox="0 0 24 24" style="width:14px;height:14px;fill:currentColor;transition:transform .2s"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></svg>
+      </button>
+      <div class="info-box" id="infoBox" style="display:none;margin-top:8px;margin-bottom:0">
+        <strong>MG(Minimum Guarantee)</strong>는 플랫폼이 선지급하는 최소 보장금입니다. 작가는 수익 규모와 무관하게 <strong>매 회차 MG 이상을 보장</strong>받으며, 유료 수익이 MG를 초과할 경우 RS(수익 배분)가 추가로 지급됩니다.<br/>
+        <strong>선차감</strong>: 플랫폼 수수료後 금액에서 MG를 먼저 뺀 뒤 나머지에 RS% 적용 → 합산 지급 &nbsp;|&nbsp;
+        <strong>후차감</strong>: 플랫폼 수수료後 금액에 RS% 먼저 적용, 그 값이 MG 미만이면 MG로 지급
+      </div>
+    </div>
+  </div>
+
+  <!-- 그래프 -->
+  <div class="card">
+    <div class="card-title">독자수별 회차 수익 비교</div>
+    <div class="chart-wrap"><canvas id="mainChart"></canvas></div>
+    <div style="font-size:11.5px;color:var(--t2);margin-top:12px;line-height:1.6">
+      * Y축: 작가 회당 수령액 · X축: 결제 독자수 · 각 안의 꺾이는 지점이 손익분기점(RS 수령 시작)
+    </div>
+  </div>
+
+  <!-- 특정 독자수 결과 -->
+  <div class="card" id="resultCard">
+    <div class="card-title">특정 독자수 기준 결과</div>
+    <div class="slider-row">
+      <label style="font-size:12px;font-weight:500;color:var(--t2);white-space:nowrap">시뮬레이션 독자수</label>
+      <input type="range" id="readerSlider" min="1000" max="100000" step="1000" value="5000" oninput="onSliderMove(this)"/>
+      <span class="slider-val" id="sliderLabel">5,000명</span>
+      <div class="reader-input-wrap">
+        <label>직접 입력</label>
+        <input type="number" class="reader-direct" id="readerDirect" value="5000" min="1" step="1000"
+          oninput="onDirectInput(this)" onchange="onDirectInput(this)"/>
+        <span style="font-size:12px;color:var(--t2)">명</span>
+      </div>
+    </div>
+
+    <!-- 요약 배너 -->
+    <div id="summaryBanner"></div>
+
+    <div class="result-table-wrap">
+      <table class="result-table">
+        <thead>
+          <tr>
+            <th>안</th>
+            <th>RS%</th>
+            <th>MG (회당)</th>
+            <th>플랫폼 수수료後</th>
+            <th>RS 계산액</th>
+            <th>작가 수령액</th>
+            <th>MG 초과 RS</th>
+            <th>어시비 차감後</th>
+            <th>상태</th>
+          </tr>
+        </thead>
+        <tbody id="resultBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+<div class="copy-toast" id="copyToast"></div>
+
+  <!-- 기간 수익 -->
+  <div class="card">
+    <div class="card-title">기간 수익</div>
+    <div class="period-header">
+      <div class="period-field">
+        <label>기간 내 회차 수</label>
+        <input type="number" id="epCount" value="4" min="1" max="200"/>
+      </div>
+    </div>
+    <div class="result-table-wrap">
+      <table class="result-table">
+        <thead>
+          <tr>
+            <th>안</th>
+            <th>회당 수령액</th>
+            <th>어시비 차감後 (회당)</th>
+            <th>기간 총 수령액</th>
+            <th>어시비 차감後 (기간)</th>
+          </tr>
+        </thead>
+        <tbody id="periodBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 손익분기점 -->
+  <div class="card">
+    <div class="card-title">손익분기점 — RS 수령 시작 독자수</div>
+    <div style="font-size:12px;color:var(--t2);margin-bottom:14px">이 독자수 이상이면 MG를 초과하여 RS가 추가로 지급됩니다</div>
+    <div class="be-grid" id="beGrid"></div>
+  </div>
+
+  <!-- 공유 바 (페이지 최하단) -->
+  <div class="share-bar" id="shareBar">
+    <button class="share-btn url" onclick="shareURL()">
+      <svg viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>
+      링크로 공유
+    </button>
+    <button class="share-btn png" onclick="saveAsPNG()">
+      <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+      이미지로 저장
+    </button>
+  </div>
+
+</main>
+<footer>계산 결과는 참고용입니다. 실제 계약 체결 전 전문가와 검토하세요.</footer>
+
+<script>
+const COLORS   = ['#0071e3','#e8700a','#28a745','#8e44ad','#c0392b'];
+const COLOR_BG = ['#e8f1fc','#fef3e8','#eaf7ed','#f5eefa','#fdecea'];
+const DASHES   = [[], [7,3], [2,4], [9,4,2,4], [4,2]];
+
+let seq = 0;
+let plans = [
+  mk('안 1', 30, 80, 0, 'post'),
+  mk('안 2', 35, 100, 0, 'post'),
+];
+let chart = null;
+
+function mk(label, rs, mgMan, asstMan, mode) {
+  return { id: seq++, label, rs, mg: mgMan*10000, asst: asstMan*10000, mode };
+}
+
+/* ── 핵심 계산 ──────────────────────────────────────────────────
+  작가는 항상 MG 이상을 수령한다.
+
+  [선차감]
+    after = 총매출 × (1 - fee%)
+    rsCalc = (after - MG) × rs%       ← 전체 수익에서 MG 먼저 회수 후 잔여에 RS 적용
+    rsExtra = max(0, rsCalc)
+    payout = MG + rsExtra              ← 항상 MG 이상
+
+  [후차감]
+    after = 총매출 × (1 - fee%)
+    rsCalc = after × rs%               ← 전체 수익에 RS 적용
+    payout = max(MG, rsCalc)           ← rsCalc < MG 이면 MG 보장
+    rsExtra = max(0, rsCalc - MG)
+*/
+function calc(price, readers, fee, rs, mg, mode) {
+  const gross = price * readers;
+  const after = gross * (1 - fee / 100);
+  let payout, rsExtra, rsCalc;
+
+  if (mode === 'pre') {
+    rsCalc  = (after - mg) * (rs / 100);
+    rsExtra = Math.max(0, rsCalc);
+    payout  = mg + rsExtra;
+  } else {
+    rsCalc  = after * (rs / 100);
+    payout  = Math.max(mg, rsCalc);
+    rsExtra = Math.max(0, rsCalc - mg);
+  }
+  return { gross, after, rsCalc, payout, rsExtra };
+}
+
+function calcBE(price, fee, rs, mg, mode) {
+  const r = 1 - fee / 100;
+  // 선차감: (after - mg)*rs% > 0  →  after > mg  →  price*readers*r > mg
+  if (mode === 'pre')  return mg / (price * r);
+  // 후차감: after*rs% > mg  →  price*readers*r*(rs/100) > mg
+  return mg / (price * r * (rs / 100));
+}
+
+/* ── 포맷 ─────────────────────────────────────────────────────── */
+function fmtW(v) {
+  if (v == null || isNaN(v)) return '-';
+  const a = Math.abs(v);
+  if (a >= 100_000_000) return (v/100_000_000).toFixed(2) + '억원';
+  if (a >= 10_000)      return (v/10_000).toFixed(1) + '만원';
+  return Math.round(v).toLocaleString() + '원';
+}
+function fmtN(v) { return Math.ceil(v).toLocaleString() + '명'; }
+function fmtK(v) { return v >= 10000 ? (v/10000).toFixed(0)+'만명' : (v/1000).toFixed(0)+'천명'; }
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+/* ── 공통값 ───────────────────────────────────────────────────── */
+function G(id) { return document.getElementById(id); }
+function common() {
+  return { price: +G('pricePerEp').value, fee: +G('platformFee').value };
+}
+// 직접입력이 있으면 우선, 없으면 슬라이더값
+function readers() {
+  const v = +G('readerDirect').value;
+  return v > 0 ? v : +G('readerSlider').value;
+}
+function epCount() { return +G('epCount').value || 4; }
+
+// 슬라이더 조작 → 직접입력창 동기화
+function onSliderMove(el) {
+  const v = +el.value;
+  G('readerDirect').value = v;
+  G('sliderLabel').textContent = v.toLocaleString() + '명';
+  updateResults(); updatePeriod();
+}
+
+// 직접입력 → 슬라이더 동기화 (10만 초과 시 슬라이더 max에 고정)
+function onDirectInput(el) {
+  const v = Math.max(1, +el.value || 1);
+  const slider = G('readerSlider');
+  slider.value = Math.min(v, +slider.max);
+  G('sliderLabel').textContent = v.toLocaleString() + '명';
+  updateResults(); updatePeriod();
+}
+
+/* ── 안 렌더 ──────────────────────────────────────────────────── */
+function renderPlans() {
+  const row = G('plansRow');
+  row.innerHTML = '';
+  plans.forEach((pl, i) => {
+    const c = COLORS[i % COLORS.length];
+    const cb = COLOR_BG[i % COLOR_BG.length];
+    const d = document.createElement('div');
+    d.className = 'plan-card';
+    d.style.borderColor = c + '44';
+    d.innerHTML = `
+      <div class="plan-header">
+        <div style="display:flex;align-items:center;gap:7px">
+          <div class="plan-dot" style="background:${c}"></div>
+          <span style="font-size:13px;font-weight:700;color:${c}">${esc(pl.label)}</span>
+        </div>
+        ${plans.length > 1 ? `<button class="plan-del" onclick="delPlan(${pl.id})">✕</button>` : ''}
+      </div>
+      <div class="plan-fields">
+        <div class="field">
+          <label>RS (%)</label>
+          <input type="number" min="0" max="100" step="1" value="${pl.rs}"
+            oninput="upd(${pl.id},'rs',+this.value)"/>
+        </div>
+        <div class="field">
+          <label>MG (만원 / 회)</label>
+          <input type="number" min="0" step="10" value="${pl.mg/10000}"
+            oninput="upd(${pl.id},'mg',+this.value*10000)"/>
+        </div>
+        <div class="field">
+          <label>어시비 (만원 / 회)</label>
+          <input type="number" min="0" step="5" value="${pl.asst/10000}"
+            oninput="upd(${pl.id},'asst',+this.value*10000)"/>
+        </div>
+        <div class="field">
+          <label>MG 차감 방식</label>
+          <div class="toggle-group">
+            <button class="toggle-btn" id="tb_pre_${pl.id}"
+              style="${pl.mode==='pre'?`color:${c};border-color:${c};background:${cb};font-weight:700`:''}"
+              onclick="upd(${pl.id},'mode','pre');renderPlans();updateAll()">
+              선차감<span class="sub">(after−MG)×RS%</span>
+            </button>
+            <button class="toggle-btn" id="tb_post_${pl.id}"
+              style="${pl.mode==='post'?`color:${c};border-color:${c};background:${cb};font-weight:700`:''}"
+              onclick="upd(${pl.id},'mode','post');renderPlans();updateAll()">
+              후차감<span class="sub">max(MG, after×RS%)</span>
+            </button>
+          </div>
+        </div>
+      </div>`;
+    row.appendChild(d);
+  });
+
+  if (plans.length < 5) {
+    const btn = document.createElement('button');
+    btn.className = 'plan-add';
+    btn.innerHTML = `<span style="font-size:22px">＋</span><span>안 추가</span><span style="font-size:11px;color:var(--t3)">최대 5개</span>`;
+    btn.onclick = addPlan;
+    row.appendChild(btn);
+  }
+}
+
+function addPlan() {
+  const labels = ['안 1','안 2','안 3','안 4','안 5'];
+  plans.push(mk(labels[plans.length] || '안 '+(plans.length+1), 30, 80, 0, 'post'));
+  renderPlans(); updateAll();
+}
+function delPlan(id) { plans = plans.filter(p => p.id !== id); renderPlans(); updateAll(); }
+function upd(id, k, v) { plans = plans.map(p => p.id===id ? {...p,[k]:v} : p); updateAll(); }
+
+/* ── 그래프 ───────────────────────────────────────────────────── */
+function updateChart() {
+  const { price, fee } = common();
+
+  // 모든 안의 손익분기점 중 최대값 기준으로 그래프 범위 결정
+  // → 손익분기점이 반드시 그래프 안에 들어오고, 꺾이는 구간이 보임
+  const beValues = plans.map(pl => calcBE(price, fee, pl.rs, pl.mg, pl.mode));
+  const maxBE = Math.max(...beValues);
+  const rawMax = Math.max(maxBE * 2.5, 30000); // 최소 3만명, 손익분기 2.5배
+  const step = rawMax <= 30000 ? 1000
+             : rawMax <= 100000 ? 5000
+             : 10000;
+  const chartMax = Math.ceil(rawMax / step) * step;
+  const pointCount = Math.min(Math.round(chartMax / step), 50);
+  const xs = Array.from({length: pointCount}, (_, i) => Math.round((i + 1) * chartMax / pointCount));
+
+  const datasets = plans.map((pl, i) => ({
+    label: pl.label,
+    data: xs.map(r => calc(price,r,fee,pl.rs,pl.mg,pl.mode).payout),
+    borderColor: COLORS[i % COLORS.length],
+    backgroundColor: 'transparent',
+    borderWidth: 2.5,
+    borderDash: DASHES[i % DASHES.length],
+    pointRadius: 0,
+    pointHoverRadius: 5,
+    tension: 0.25,
+  }));
+
+  if (chart) chart.destroy();
+  chart = new Chart(G('mainChart').getContext('2d'), {
+    type: 'line',
+    data: { labels: xs, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode:'index', intersect:false },
+      plugins: {
+        legend: {
+          position: 'top',
+          labels: { font:{family:"'Noto Sans KR',sans-serif",size:12}, boxWidth:20, padding:14 },
+        },
+        tooltip: {
+          backgroundColor:'#fff', titleColor:'#6e6e73',
+          bodyColor:'#1d1d1f', borderColor:'#e2e2e7', borderWidth:1, padding:12,
+          titleFont:{family:"'Noto Sans KR',sans-serif",size:11},
+          bodyFont:{family:"'Noto Sans KR',sans-serif",size:12,weight:'600'},
+          callbacks:{
+            title: items => `독자 ${(+items[0].label).toLocaleString()}명`,
+            label: item  => ` ${item.dataset.label}: ${fmtW(item.raw)}`,
+          },
+        },
+      },
+      scales: {
+        x: {
+          grid:{color:'#f0f0f5'},
+          ticks:{
+            font:{family:"'Noto Sans KR',sans-serif",size:11}, color:'#aeaeb2',
+            callback: (_, i) => {
+              const v = xs[i];
+              if (!v) return '';
+              // 간격에 따라 표시할 포인트 수 조절
+              const showEvery = xs.length <= 20 ? 1 : xs.length <= 40 ? 2 : 5;
+              return i % showEvery === 0 ? fmtK(v) : '';
+            },
+          },
+          title:{display:true,text:'결제 독자수',font:{size:11},color:'#aeaeb2'},
+        },
+        y: {
+          grid:{color:'#f0f0f5'},
+          ticks:{
+            font:{family:"'Noto Sans KR',sans-serif",size:11}, color:'#aeaeb2',
+            callback: v => fmtW(v),
+          },
+          title:{display:true,text:'작가 수령액 (회당)',font:{size:11},color:'#aeaeb2'},
+        },
+      },
+    },
+  });
+}
+
+/* ── 결과 테이블 ──────────────────────────────────────────────── */
+function updateResults() {
+  const { price, fee } = common();
+  const r = readers();
+  const tbody = G('resultBody');
+  tbody.innerHTML = '';
+
+  // 각 안의 수익 계산
+  const rows = plans.map((pl, i) => {
+    const res = calc(price, r, fee, pl.rs, pl.mg, pl.mode);
+    return { pl, i, ...res, net: res.payout - pl.asst };
+  });
+
+  // 최고 수령액 결정 (어시비 있으면 net 기준, 없으면 payout 기준)
+  const hasAnyAsst = plans.some(p => p.asst > 0);
+  const getVal = row => hasAnyAsst ? row.net : row.payout;
+  const maxVal = Math.max(...rows.map(getVal));
+  const bestIdx = rows.findIndex(row => getVal(row) === maxVal);
+  const isTie = rows.filter(row => getVal(row) === maxVal).length > 1;
+
+  // ── 요약 배너 ──
+  const banner = G('summaryBanner');
+  if (plans.length > 1) {
+    const bestPlan = rows[bestIdx];
+    const bc = COLORS[bestIdx % COLORS.length];
+    const bcb = COLOR_BG[bestIdx % COLOR_BG.length];
+    if (isTie) {
+      banner.innerHTML = `
+        <div class="summary-banner" style="background:#f9f9fb;border-color:var(--border)">
+          <span class="sb-icon">🤝</span>
+          <div class="sb-text">
+            <div class="sb-title">독자 ${r.toLocaleString()}명 기준</div>
+            <div class="sb-tie" style="color:var(--t2)">여러 안이 동일한 수익입니다 — 조건을 더 비교해보세요</div>
+          </div>
+        </div>`;
+    } else {
+      const diff = maxVal - Math.max(...rows.filter((_,i)=>i!==bestIdx).map(getVal));
+      banner.innerHTML = `
+        <div class="summary-banner" style="background:${bcb};border-color:${bc}44">
+          <span class="sb-icon">👑</span>
+          <div class="sb-text">
+            <div class="sb-title" style="color:${bc}">독자 ${r.toLocaleString()}명 기준 · 가장 유리한 안</div>
+            <div class="sb-main" style="color:${bc}">${esc(bestPlan.pl.label)} — 회당 ${fmtW(getVal(bestPlan))} 수령
+              <span style="font-size:12px;font-weight:500;opacity:.75;margin-left:8px">다음 안 대비 +${fmtW(diff)}</span>
+            </div>
+          </div>
+        </div>`;
+    }
+  } else {
+    banner.innerHTML = '';
+  }
+
+  // ── 테이블 행 ──
+  rows.forEach(({ pl, i, after, rsCalc, payout, rsExtra, net }) => {
+    const c = COLORS[i % COLORS.length];
+    const cb = COLOR_BG[i % COLOR_BG.length];
+    const hasRS = rsExtra > 0;
+    const isBest = !isTie && i === bestIdx && plans.length > 1;
+    const tr = document.createElement('tr');
+    if (isBest) {
+      tr.className = 'best-row';
+      tr.style.setProperty('--hl-bg', COLOR_BG[i % COLOR_BG.length]);
+      tr.style.setProperty('--hl-c', COLORS[i % COLORS.length]);
+    }
+    tr.innerHTML = `
+      <td><span class="plan-badge">
+        <span class="dot-s" style="background:${c}"></span>
+        <span style="color:${c};font-weight:700">${esc(pl.label)}</span>
+        ${isBest ? '<span class="best-crown">👑</span>' : ''}
+      </span></td>
+      <td class="num">${pl.rs}%</td>
+      <td class="num">${fmtW(pl.mg)}</td>
+      <td class="num" style="color:var(--t2)">${fmtW(after)}</td>
+      <td class="num" style="color:var(--t2)">${fmtW(rsCalc)}</td>
+      <td class="num" style="color:${c};font-size:14px;font-weight:800">${fmtW(payout)}</td>
+      <td class="num" style="color:${hasRS?'var(--green)':'var(--t3)'}">${hasRS ? '+'+fmtW(rsExtra) : '—'}</td>
+      <td class="num" style="color:${pl.asst>0?'var(--t1)':'var(--t3)'}">${pl.asst>0 ? fmtW(net) : '—'}</td>
+      <td><span class="status-badge" style="background:${hasRS?'var(--green-bg)':cb};color:${hasRS?'var(--green)':c}">
+        ${hasRS ? '✓ RS 수령 중' : 'MG 보장 지급'}
+      </span></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+/* ── 기간 수익 ────────────────────────────────────────────────── */
+function updatePeriod() {
+  const { price, fee } = common();
+  const r = readers();
+  const n = epCount();
+  const tbody = G('periodBody');
+  tbody.innerHTML = '';
+  plans.forEach((pl, i) => {
+    const c = COLORS[i % COLORS.length];
+    const { payout } = calc(price, r, fee, pl.rs, pl.mg, pl.mode);
+    const net = payout - pl.asst;
+    const total = payout * n;
+    const totalNet = net * n;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><span class="plan-badge">
+        <span class="dot-s" style="background:${c}"></span>
+        <span style="color:${c};font-weight:700">${esc(pl.label)}</span>
+      </span></td>
+      <td class="num" style="color:${c};font-weight:700">${fmtW(payout)}</td>
+      <td class="num" style="color:${pl.asst>0?'var(--t1)':'var(--t3)'}">${pl.asst>0 ? fmtW(net) : '—'}</td>
+      <td class="num" style="color:${c};font-size:15px;font-weight:800">${fmtW(total)}</td>
+      <td class="num" style="color:${pl.asst>0?'var(--t1)':'var(--t3)'};font-size:14px">${pl.asst>0 ? fmtW(totalNet) : '—'}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+/* ── 손익분기점 ──────────────────────────────────────────────── */
+function updateBE() {
+  const { price, fee } = common();
+  const grid = G('beGrid');
+  grid.innerHTML = '';
+  plans.forEach((pl, i) => {
+    const c = COLORS[i % COLORS.length];
+    const cb = COLOR_BG[i % COLOR_BG.length];
+    const be = calcBE(price, fee, pl.rs, pl.mg, pl.mode);
+    const d = document.createElement('div');
+    d.className = 'be-card';
+    d.style.background = cb;
+    d.style.borderColor = c + '44';
+    d.innerHTML = `
+      <div style="font-size:11px;font-weight:700;color:${c};letter-spacing:.04em;text-transform:uppercase">${esc(pl.label)}</div>
+      <div class="be-val" style="color:${c}">${fmtN(be)}</div>
+      <div class="be-sub" style="color:${c}">이상이면 RS 추가 수령</div>
+      <div class="be-sub">MG ${fmtW(pl.mg)} · RS ${pl.rs}% · ${pl.mode==='pre'?'선차감':'후차감'}</div>`;
+    grid.appendChild(d);
+  });
+}
+
+/* ── 전체 업데이트 ──────────────────────────────────────────── */
+function updateAll() {
+  updateChart(); updateResults(); updatePeriod(); updateBE();
+}
+
+/* ── 정보 토글 ───────────────────────────────────────────────── */
+function toggleInfo() {
+  const box = G('infoBox');
+  const chevron = G('infoChevron');
+  const open = box.style.display === 'none' || box.style.display === '';
+  box.style.display = open ? 'block' : 'none';
+  chevron.style.transform = open ? 'rotate(180deg)' : 'rotate(0deg)';
+}
+
+/* ── URL 공유 ────────────────────────────────────────────────── */
+function shareURL() {
+  const state = {
+    price: +G('pricePerEp').value,
+    fee:   +G('platformFee').value,
+    epCnt: +G('epCount').value,
+    r:     readers(),
+    plans: plans.map(p => ({
+      label: p.label, rs: p.rs,
+      mg: p.mg / 10000, asst: p.asst / 10000, mode: p.mode
+    }))
+  };
+  const hash = '#s=' + btoa(encodeURIComponent(JSON.stringify(state)));
+  const url = location.href.split('#')[0] + hash;
+  navigator.clipboard.writeText(url).then(() => {
+    showToast('🔗 링크가 클립보드에 복사되었습니다');
+  }).catch(() => {
+    // fallback
+    const ta = document.createElement('textarea');
+    ta.value = url; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('🔗 링크가 클립보드에 복사되었습니다');
+  });
+}
+
+function restoreFromURL() {
+  try {
+    const hash = location.hash;
+    if (!hash.startsWith('#s=')) return;
+    const state = JSON.parse(decodeURIComponent(atob(hash.slice(3))));
+    // 공통값
+    G('pricePerEp').value = state.price;
+    G('platformFee').value = state.fee;
+    G('epCount').value = state.epCnt;
+    G('readerDirect').value = state.r;
+    G('readerSlider').value = Math.min(state.r, 100000);
+    G('sliderLabel').textContent = state.r.toLocaleString() + '명';
+    // 안 복원
+    seq = 0;
+    plans = state.plans.map(p => mk(p.label, p.rs, p.mg, p.asst, p.mode));
+  } catch(e) { /* 파싱 실패 시 무시 */ }
+}
+
+/* ── PNG 저장 ────────────────────────────────────────────────── */
+function saveAsPNG() {
+  // html2canvas 동적 로드
+  if (window.html2canvas) { _doPNG(); return; }
+  showToast('⏳ 이미지 생성 중...');
+  const s = document.createElement('script');
+  s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+  s.onload = _doPNG;
+  s.onerror = () => showToast('⚠ 이미지 저장에 실패했습니다');
+  document.head.appendChild(s);
+}
+function _doPNG() {
+  const target = document.querySelector('main');
+  html2canvas(target, {
+    scale: 2, backgroundColor: '#f5f5f7', useCORS: true,
+    logging: false,
+    onclone: doc => {
+      // 공유 바는 캡처에서 제외
+      const bar = doc.getElementById('shareBar');
+      if (bar) bar.style.display = 'none';
+    }
+  }).then(canvas => {
+    const a = document.createElement('a');
+    a.download = '웹툰수익계산기_' + readers().toLocaleString() + '명.png';
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+    showToast('✅ 이미지가 저장되었습니다');
+  }).catch(() => showToast('⚠ 이미지 저장에 실패했습니다'));
+}
+
+/* ── 토스트 ──────────────────────────────────────────────────── */
+let toastTimer = null;
+function showToast(msg) {
+  const t = G('copyToast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+/* ── 이벤트 ──────────────────────────────────────────────────── */
+G('pricePerEp').addEventListener('change', updateAll);
+G('platformFee').addEventListener('input', updateAll);
+G('epCount').addEventListener('input', updatePeriod);
+
+/* ── 초기화 ──────────────────────────────────────────────────── */
+restoreFromURL();   // URL 해시 복원 (없으면 무시)
+renderPlans();
+G('sliderLabel').textContent = (+G('readerSlider').value).toLocaleString() + '명';
+updateAll();
+</script>
+</body>
+</html>
